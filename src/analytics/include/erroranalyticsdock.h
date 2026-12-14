@@ -25,6 +25,7 @@ class QPushButton;
 class QResizeEvent;
 class QSplitter;
 class QTableWidget;
+class QTableWidgetItem;
 
 namespace klogg::analytics {
 
@@ -43,6 +44,7 @@ class ErrorAnalyticsDock : public QDockWidget {
 
   Q_SIGNALS:
     void jumpToLineRequested( int lineNumber );
+    void showEventsRequested( const QVector<quint32>& lineNumbers );
 
   protected:
     void resizeEvent( QResizeEvent* event ) override;
@@ -52,6 +54,8 @@ class ErrorAnalyticsDock : public QDockWidget {
     void onOptionsChanged();
     void onSelectionChanged();
     void onSampleActivated( QListWidgetItem* item );
+    void onTypeActivated( QTableWidgetItem* item );
+    void showSelectedEvents();
     void refresh();
 
   private:
@@ -68,6 +72,7 @@ class ErrorAnalyticsDock : public QDockWidget {
     QLabel* summaryLabel_ = nullptr;
     QLabel* selectionLabel_ = nullptr;
     QLabel* samplesTitle_ = nullptr;
+    QPushButton* showEventsButton_ = nullptr;
     QComboBox* groupCombo_ = nullptr;
     QComboBox* levelsCombo_ = nullptr;
     QCheckBox* utcCheck_ = nullptr;

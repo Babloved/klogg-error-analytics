@@ -180,6 +180,27 @@ void CrawlerWidget::selectLine( LineNumber line )
     }
 }
 
+void CrawlerWidget::showLines( const QList<LineNumber>& lines )
+{
+    if ( !logFilteredData_ || !filteredView_ ) {
+        return;
+    }
+
+    logFilteredData_->clearSearch();
+    logFilteredData_->setMarks( lines );
+
+    if ( visibilityBox_ ) {
+        QSignalBlocker blocker( visibilityBox_ );
+        visibilityBox_->setCurrentIndex( 1 );
+    }
+    filteredView_->setVisibility( FilteredView::Visibility( LogFilteredData::VisibilityFlags::Marks ) );
+
+    if ( logFilteredData_->getNbLine() > 0_lcount ) {
+        filteredView_->selectAndDisplayLine( 0_lnum );
+    }
+    filteredView_->setFocus();
+}
+
 QString CrawlerWidget::getSelectedText() const
 {
     if ( filteredView_->hasFocus() )

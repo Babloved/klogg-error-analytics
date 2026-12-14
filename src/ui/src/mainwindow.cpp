@@ -252,6 +252,18 @@ MainWindow::MainWindow( WindowSession session )
                          static_cast<LineNumber::UnderlyingType>( lineNumber ) ) );
                  }
              } );
+    connect( errorAnalyticsDock_, &klogg::analytics::ErrorAnalyticsDock::showEventsRequested,
+             this, [ this ]( const QVector<quint32>& lineNumbers ) {
+                 if ( auto* crawler = currentCrawlerWidget() ) {
+                     QList<LineNumber> lines;
+                     lines.reserve( lineNumbers.size() );
+                     for ( const auto line : lineNumbers ) {
+                         lines.append( LineNumber(
+                             static_cast<LineNumber::UnderlyingType>( line ) ) );
+                     }
+                     crawler->showLines( lines );
+                 }
+             } );
 
     updateTitleBar( "" );
     loadIcons();

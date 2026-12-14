@@ -44,6 +44,7 @@
 #include <optional>
 
 #include <QCheckBox>
+#include <QList>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -90,6 +91,9 @@ class CrawlerWidget : public QSplitter,
 
     // Select and display a line in the main view.
     void selectLine( LineNumber line );
+
+    // Show only the given lines in the filtered view (via marks).
+    void showLines( const QList<LineNumber>& lines );
     // Get the selected text as a string (from the main window)
     QString getSelectedText() const;
     // True for partial selection

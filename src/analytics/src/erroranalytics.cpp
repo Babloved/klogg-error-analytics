@@ -65,6 +65,7 @@ struct Event {
     QString raw;
     QString format;
     int lineNumber = 0;
+    QVector<quint32> lineNumbers;
     Origin origin;
 };
 
@@ -825,6 +826,12 @@ Result analyzeFile( const QString& filePath, const Options& options,
         auto& entry = data[ index ];
         auto& type = entry.type;
         type.count += 1;
+        if ( event.lineNumbers.isEmpty() ) {
+            type.lineNumbers.push_back( static_cast<quint32>( event.lineNumber ) );
+        }
+        else {
+            type.lineNumbers += event.lineNumbers;
+        }
         type.levelCounts[ event.level ] += 1;
         if ( event.timestampMs > 0 ) {
             type.datedCount += 1;
@@ -888,6 +895,7 @@ Result analyzeFile( const QString& filePath, const Options& options,
                 processEvent( pending );
                 hasPending = false;
             }
+            event.lineNumbers.append( static_cast<quint32>( lineNumber ) );
             pending = event;
             hasPending = true;
             result.parsed += 1;
@@ -902,6 +910,7 @@ Result analyzeFile( const QString& filePath, const Options& options,
                 pending.raw += QLatin1Char( '\n' ) + text;
                 pending.raw.truncate( kMaxRawLength );
             }
+            pending.lineNumbers.append( static_cast<quint32>( lineNumber ) );
         }
         else {
             result.unparsed += 1;

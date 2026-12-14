@@ -111,6 +111,8 @@ class LogFilteredData : public AbstractLogData {
 
     // Add a mark at the given line
     void addMark( LineNumber line );
+    // Replace all marks with the given set of lines (batch operation)
+    void setMarks( const QList<LineNumber>& lines );
     // Get the first mark after the line passed
     OptionalLineNumber getMarkAfter( LineNumber line ) const;
     // Get the first mark before the line passed

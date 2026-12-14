@@ -241,6 +241,22 @@ void LogFilteredData::toggleMark( LineNumber line )
     }
 }
 
+void LogFilteredData::setMarks( const QList<LineNumber>& lines )
+{
+    marks_ = {};
+    maxLengthMarks_ = 0_length;
+
+    for ( const auto line : lines ) {
+        if ( line >= 0_lnum && line < sourceLogData_->getNbLine() ) {
+            marks_.add( line.get() );
+            maxLengthMarks_
+                = qMax( maxLengthMarks_, sourceLogData_->getLineLength( line ) );
+        }
+    }
+
+    marks_and_matches_ = matching_lines_ | marks_;
+}
+
 void LogFilteredData::addMark( LineNumber line )
 {
     if ( ( line >= 0_lnum ) && line < sourceLogData_->getNbLine() ) {

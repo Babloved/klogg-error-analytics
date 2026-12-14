@@ -77,6 +77,8 @@ ErrorAnalyticsDock::ErrorAnalyticsDock( QWidget* parent )
              &ErrorAnalyticsDock::onSelectionChanged );
     connect( samples_, &QListWidget::itemDoubleClicked, this,
              &ErrorAnalyticsDock::onSampleActivated );
+    connect( table_, &QTableWidget::itemDoubleClicked, this,
+             &ErrorAnalyticsDock::onTypeActivated );
 
     clearView( tr( "Open a file to analyze typical errors" ) );
 }
@@ -176,8 +178,23 @@ void ErrorAnalyticsDock::buildUi()
     auto* samplesLayout = new QVBoxLayout( samplesBox );
     samplesLayout->setContentsMargins( 0, 0, 0, 0 );
     samplesLayout->setSpacing( 2 );
-    samplesTitle_ = new QLabel( tr( "Samples" ), samplesBox );
-    samplesLayout->addWidget( samplesTitle_ );
+
+    auto* samplesHeader = new QWidget( samplesBox );
+    auto* samplesHeaderLayout = new QHBoxLayout( samplesHeader );
+    samplesHeaderLayout->setContentsMargins( 0, 0, 0, 0 );
+    samplesHeaderLayout->setSpacing( 6 );
+    samplesTitle_ = new QLabel( tr( "Samples" ), samplesHeader );
+    showEventsButton_ = new QPushButton( tr( "Show all events" ), samplesHeader );
+    showEventsButton_->setToolTip(
+        tr( "Filter the log to all events of the selected error type" ) );
+    showEventsButton_->setEnabled( false );
+    samplesHeaderLayout->addWidget( samplesTitle_ );
+    samplesHeaderLayout->addStretch( 1 );
+    samplesHeaderLayout->addWidget( showEventsButton_ );
+    samplesLayout->addWidget( samplesHeader );
+
+    connect( showEventsButton_, &QPushButton::clicked, this,
+             &ErrorAnalyticsDock::showSelectedEvents );
     samples_ = new QListWidget( samplesBox );
     samples_->setAlternatingRowColors( false );
     samples_->setSelectionMode( QAbstractItemView::SingleSelection );
@@ -299,6 +316,7 @@ void ErrorAnalyticsDock::applyResult( const Result& result )
     if ( !result.error.isEmpty() ) {
         LOG_WARNING << "Error analytics failed:" << result.error;
         hasResult_ = false;
+        showEventsButton_->setEnabled( false );
         selectionDetails_.clear();
         selectionLabel_->clear();
         summaryLabel_->setText( result.error );
@@ -344,12 +362,15 @@ void ErrorAnalyticsDock::applyResult( const Result& result )
         }
         auto* titleItem = new QTableWidgetItem( title );
         titleItem->setToolTip( ( type.site.isEmpty() ? type.origin : type.site )
-                                   + QStringLiteral( "\n" ) + type.preview );
+                                   + QStringLiteral( "\n" ) + type.preview
+                                   + QStringLiteral( "\nDouble-click to show all events of this type" ) );
         table_->setItem( row, 1, titleItem );
 
         table_->setRowHeight( row, 22 );
     }
     table_->setUpdatesEnabled( true );
+
+    showEventsButton_->setEnabled( !result.types.isEmpty() );
 
     if ( result.types.isEmpty() ) {
         selectionDetails_.clear();
@@ -441,6 +462,34 @@ void ErrorAnalyticsDock::onSelectionChanged()
     }
 }
 
+void ErrorAnalyticsDock::onTypeActivated( QTableWidgetItem* item )
+{
+    if ( !item ) {
+        return;
+    }
+    auto* countItem = table_->item( item->row(), 0 );
+    if ( !countItem ) {
+        return;
+    }
+    const auto index = countItem->data( Qt::UserRole ).toInt();
+    if ( index >= 0 && index < lastResult_.types.size() ) {
+        table_->selectRow( item->row() );
+        Q_EMIT showEventsRequested( lastResult_.types.at( index ).lineNumbers );
+    }
+}
+
+void ErrorAnalyticsDock::showSelectedEvents()
+{
+    const auto rows = table_->selectionModel()->selectedRows();
+    if ( rows.isEmpty() ) {
+        return;
+    }
+    auto* item = table_->item( rows.first().row(), 0 );
+    if ( item ) {
+        onTypeActivated( item );
+    }
+}
+
 void ErrorAnalyticsDock::onSampleActivated( QListWidgetItem* item )
 {
     if ( !item || !( item->flags() & Qt::ItemIsEnabled ) ) {
@@ -479,6 +528,9 @@ void ErrorAnalyticsDock::setBusy( bool busy )
 
 void ErrorAnalyticsDock::clearView( const QString& message )
 {
+    if ( showEventsButton_ ) {
+        showEventsButton_->setEnabled( false );
+    }
     table_->setRowCount( 0 );
     selectionDetails_.clear();
     selectionLabel_->clear();

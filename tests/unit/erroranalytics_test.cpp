@@ -79,6 +79,7 @@ TEST_CASE( "Error analytics extracts typical errors", "[analytics]" )
     CHECK( result.totalEvents == 4 );
     CHECK( result.types.size() == 3 );
     CHECK( result.types.at( 0 ).count == 2 );
+    CHECK( result.types.at( 0 ).lineNumbers.size() == 2 );
     CHECK( result.types.at( 1 ).count == 1 );
     CHECK( result.types.at( 2 ).count == 1 );
     CHECK( result.hasTime );
@@ -141,6 +142,7 @@ TEST_CASE( "Error analytics joins multiline crash reports", "[analytics]" )
     REQUIRE( result.types.size() == 1 );
     CHECK( result.types.at( 0 ).kind == QStringLiteral( "badarg" ) );
     CHECK( result.types.at( 0 ).site == QStringLiteral( "http_proxy:handle_request/4:3519" ) );
+    CHECK( result.types.at( 0 ).lineNumbers.size() == 3 );
     REQUIRE( result.types.at( 0 ).samples.size() == 1 );
     CHECK( result.types.at( 0 ).samples.at( 0 ).lineNumber == 0 );
 }

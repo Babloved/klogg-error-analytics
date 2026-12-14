@@ -62,6 +62,7 @@ struct ErrorType {
     qint64 lastMs = 0;
     QHash<QString, int> levelCounts;
     QVector<Sample> samples;
+    QVector<quint32> lineNumbers;
     QVector<int> series;
     int peak = 0;
     int peakBucket = 0;
