@@ -173,6 +173,13 @@ LineNumber CrawlerWidget::getTopLine() const
     return logMainView_->getTopLine();
 }
 
+void CrawlerWidget::selectLine( LineNumber line )
+{
+    if ( logMainView_ ) {
+        logMainView_->selectAndDisplayLine( line );
+    }
+}
+
 QString CrawlerWidget::getSelectedText() const
 {
     if ( filteredView_->hasFocus() )

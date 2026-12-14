@@ -56,6 +56,7 @@
 #include "tbb/global_control.h"
 
 #include "configuration.h"
+#include "klogg_version.h"
 #include "logger.h"
 #include "mainwindow.h"
 #include "styles.h"
@@ -123,6 +124,7 @@ int main( int argc, char* argv[] )
     setApplicationAttributes( config.enableQtHighDpi(), config.scaleFactorRounding() );
 
     KloggApp app( argc, argv );
+    app.setApplicationVersion( QString::fromLatin1( kloggVersion().data() ) );
 
 
     MainWindow::installLanguage( config.language() );
@@ -192,6 +194,11 @@ int main( int argc, char* argv[] )
         for ( const auto& filename : parameters.filenames ) {
             mw->loadInitialFile( filename, parameters.follow_file );
         }
+
+        if ( parameters.show_error_analytics ) {
+            mw->showErrorAnalytics();
+        }
+
 
         if ( startNewSession ) {
             app.clearInactiveSessions();

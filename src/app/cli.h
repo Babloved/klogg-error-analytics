@@ -38,6 +38,7 @@ struct CliParameters {
     bool multi_instance = false;
     bool log_to_file = false;
     bool follow_file = false;
+    bool show_error_analytics = false;
 
     bool enable_logging = false;
     int log_level = 3;
@@ -83,6 +84,10 @@ struct CliParameters {
                                                               << "pattern",
                                                 "pattern to search for", "pattern" );
 
+        const QCommandLineOption analyticsOption(
+            "error-analytics",
+            "open error analytics panel for the first opened file" );
+
         const QCommandLineOption debugOption(
             QStringList() << "d"
                           << "debug",
@@ -100,6 +105,7 @@ struct CliParameters {
             parser.addOption( newSessionOption );
             parser.addOption( logToFileOption );
             parser.addOption( followOption );
+            parser.addOption( analyticsOption );
             parser.addOption( windowWidthOption );
             parser.addOption( windowHeightOption );
         }
@@ -143,6 +149,10 @@ struct CliParameters {
 
             if ( parser.isSet( followOption ) ) {
                 follow_file = true;
+            }
+
+            if ( parser.isSet( analyticsOption ) ) {
+                show_error_analytics = true;
             }
         }
         else {

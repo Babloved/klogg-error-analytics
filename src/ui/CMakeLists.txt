@@ -115,6 +115,7 @@ target_link_libraries(
          klogg_logdata
          klogg_versioncheck
          klogg_karchive
+         klogg_analytics
          Qt${QT_VERSION_MAJOR}::Widgets
          Qt${QT_VERSION_MAJOR}::Xml
 )

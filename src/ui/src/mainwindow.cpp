@@ -70,6 +70,7 @@
 #include <QResource>
 #include <QScreen>
 #include <QShortcut>
+#include <QSignalBlocker>
 #include <QSortFilterProxyModel>
 #include <QStringListModel>
 #include <QTemporaryFile>
@@ -88,6 +89,7 @@
 #include "dispatch_to.h"
 #include "downloader.h"
 #include "encodings.h"
+#include "erroranalyticsdock.h"
 #include "favoritefiles.h"
 #include "highlightersdialog.h"
 #include "highlightersmenu.h"
@@ -230,6 +232,26 @@ MainWindow::MainWindow( WindowSession session )
     central_widget->setLayout( main_layout );
 
     setCentralWidget( central_widget );
+
+    errorAnalyticsDock_ = new klogg::analytics::ErrorAnalyticsDock( this );
+    addDockWidget( Qt::RightDockWidgetArea, errorAnalyticsDock_ );
+    resizeDocks( { errorAnalyticsDock_ }, { 560 }, Qt::Horizontal );
+    errorAnalyticsDock_->hide();
+
+    connect( errorAnalyticsDock_, &QDockWidget::visibilityChanged, this,
+             [ this ]( bool visible ) {
+                 if ( showErrorAnalyticsAction->isChecked() != visible ) {
+                     QSignalBlocker blocker( showErrorAnalyticsAction );
+                     showErrorAnalyticsAction->setChecked( visible );
+                 }
+             } );
+    connect( errorAnalyticsDock_, &klogg::analytics::ErrorAnalyticsDock::jumpToLineRequested,
+             this, [ this ]( int lineNumber ) {
+                 if ( auto* crawler = currentCrawlerWidget() ) {
+                     crawler->selectLine( LineNumber(
+                         static_cast<LineNumber::UnderlyingType>( lineNumber ) ) );
+                 }
+             } );
 
     updateTitleBar( "" );
     loadIcons();
@@ -628,6 +650,13 @@ void MainWindow::createActions()
     connect( generateDumpAction, &QAction::triggered, this,
              [ this ]( auto ) { this->generateDump(); } );
 
+    showErrorAnalyticsAction = new QAction( tr( "Error analytics" ), this );
+    showErrorAnalyticsAction->setCheckable( true );
+    showErrorAnalyticsAction->setStatusTip(
+        tr( "Find typical errors in the current log and show them as charts" ) );
+    connect( showErrorAnalyticsAction, &QAction::toggled, this,
+             &MainWindow::toggleErrorAnalytics );
+
     showScratchPadAction = new QAction( tr( action::showScratchPadText ), this );
     showScratchPadAction->setStatusTip( tr( action::showScratchPadStatusTip ) );
     connect( showScratchPadAction, &QAction::triggered, this,
@@ -809,6 +838,8 @@ void MainWindow::createMenus()
 
     toolsMenu->addAction( predefinedFiltersDialogAction );
 
+    toolsMenu->addSeparator();
+    toolsMenu->addAction( showErrorAnalyticsAction );
     toolsMenu->addSeparator();
     toolsMenu->addAction( showScratchPadAction );
 
@@ -1471,6 +1502,10 @@ void MainWindow::currentTabChanged( int index )
         updateTitleBar( session_.getFilename( crawler_widget ) );
         updateFavoritesMenu();
 
+        if ( errorAnalyticsDock_ && errorAnalyticsDock_->isVisible() ) {
+            errorAnalyticsDock_->analyzeFile( session_.getFilename( crawler_widget ) );
+        }
+
         editMenu->setEnabled( true );
     }
     else {
@@ -1486,7 +1521,41 @@ void MainWindow::currentTabChanged( int index )
 
         editMenu->setEnabled( false );
         addToFavoritesAction->setEnabled( false );
+        if ( errorAnalyticsDock_ && errorAnalyticsDock_->isVisible() ) {
+            errorAnalyticsDock_->analyzeFile( QString() );
+        }
         addToFavoritesMenuAction->setEnabled( false );
+    }
+}
+
+void MainWindow::showErrorAnalytics()
+{
+    if ( showErrorAnalyticsAction != nullptr ) {
+        showErrorAnalyticsAction->setChecked( true );
+    }
+}
+
+void MainWindow::toggleErrorAnalytics( bool visible )
+{
+    if ( errorAnalyticsDock_ == nullptr ) {
+        return;
+    }
+
+    errorAnalyticsDock_->setVisible( visible );
+
+    if ( visible ) {
+        resizeDocks( { errorAnalyticsDock_ }, { 560 }, Qt::Horizontal );
+    }
+
+    if ( !visible ) {
+        return;
+    }
+
+    if ( auto* crawler = currentCrawlerWidget() ) {
+        errorAnalyticsDock_->analyzeFile( session_.getFilename( crawler ) );
+    }
+    else {
+        errorAnalyticsDock_->analyzeFile( QString() );
     }
 }
 

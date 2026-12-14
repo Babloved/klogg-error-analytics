@@ -61,6 +61,10 @@
 #include "tabbedcrawlerwidget.h"
 #include "tabbedscratchpad.h"
 
+namespace klogg::analytics {
+class ErrorAnalyticsDock;
+}
+
 class QAction;
 class QActionGroup;
 class Session;
@@ -82,6 +86,9 @@ class MainWindow : public QMainWindow {
     void reloadSession();
     // Loads the initial file (parameter passed or from config file)
     void loadInitialFile( QString fileName, bool followFile );
+
+    // Opens the error analytics panel for the current file.
+    void showErrorAnalytics();
 
     void reTranslateUI();
 
@@ -137,6 +144,7 @@ class MainWindow : public QMainWindow {
     void generateDump();
 
     // Change the view settings
+    void toggleErrorAnalytics( bool visible );
     void toggleOverviewVisibility( bool isVisible );
     void toggleMainLineNumbersVisibility( bool isVisible );
     void toggleFilteredLineNumbersVisibility( bool isVisible );
@@ -269,6 +277,7 @@ class MainWindow : public QMainWindow {
     QAction* stopAction;
     QAction* editHighlightersAction;
     QAction* optionsAction;
+    QAction* showErrorAnalyticsAction;
     QAction* showScratchPadAction;
     QAction* showDocumentationAction;
     QAction* aboutAction;
@@ -310,6 +319,8 @@ class MainWindow : public QMainWindow {
 
     // The main widget
     TabbedCrawlerWidget mainTabWidget_;
+
+    klogg::analytics::ErrorAnalyticsDock* errorAnalyticsDock_ = nullptr;
 
     TabbedScratchPad scratchPad_;
 

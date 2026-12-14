@@ -87,6 +87,9 @@ class CrawlerWidget : public QSplitter,
 
     // Get the line number of the first line displayed.
     LineNumber getTopLine() const;
+
+    // Select and display a line in the main view.
+    void selectLine( LineNumber line );
     // Get the selected text as a string (from the main window)
     QString getSelectedText() const;
     // True for partial selection
