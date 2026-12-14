@@ -7,7 +7,10 @@
 
 #include <catch2/catch.hpp>
 
+#include <QDate>
+#include <QDateTime>
 #include <QFile>
+#include <QTime>
 #include <QTemporaryDir>
 
 #include <algorithm>
@@ -79,6 +82,13 @@ TEST_CASE( "Error analytics extracts typical errors", "[analytics]" )
     CHECK( result.types.at( 1 ).count == 1 );
     CHECK( result.types.at( 2 ).count == 1 );
     CHECK( result.hasTime );
+    CHECK( result.utc );
+    CHECK( result.minMs
+           == QDateTime( QDate( 2026, 12, 13 ), QTime( 10, 0, 0 ), Qt::UTC )
+                  .toMSecsSinceEpoch() );
+    CHECK( formatTimestamp( result.minMs, true, true ) == QStringLiteral( "13.12.2026 10:00:00" ) );
+    CHECK( formatBucketLabel( result.minMs, 5 * 60 * 1000, false, true )
+           == QStringLiteral( "10:00" ) );
     CHECK( result.bucketCount > 1 );
     CHECK( result.totals.size() == result.bucketCount );
     CHECK( std::accumulate( result.totals.begin(), result.totals.end(), 0 ) == 4 );

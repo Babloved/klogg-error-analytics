@@ -50,13 +50,14 @@ ErrorChartWidget::ErrorChartWidget( QWidget* parent )
 }
 
 void ErrorChartWidget::setSeries( const QVector<int>& counts, qint64 startMs, qint64 stepMs,
-                                  const QString& title, const QColor& color )
+                                  const QString& title, const QColor& color, bool utc )
 {
     counts_ = counts;
     startMs_ = startMs;
     stepMs_ = stepMs;
     title_ = title;
     color_ = color;
+    utc_ = utc;
     message_.clear();
     update();
 }
@@ -205,7 +206,8 @@ void ErrorChartWidget::paintEvent( QPaintEvent* event )
                                      / static_cast<double>( labelCount - 1 ) ) );
         const auto x = xForIndex( index );
         const auto label
-            = formatBucketLabel( startMs_ + static_cast<qint64>( index ) * stepMs_, stepMs_, multiDay );
+            = formatBucketLabel( startMs_ + static_cast<qint64>( index ) * stepMs_, stepMs_, multiDay,
+                               utc_ );
         const auto textWidth = metrics.horizontalAdvance( label );
         auto textX = x - textWidth / 2;
         textX = std::max( left - 4, std::min( right - textWidth + 4, textX ) );

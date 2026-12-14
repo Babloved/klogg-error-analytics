@@ -21,7 +21,7 @@ class ErrorChartWidget : public QWidget {
     explicit ErrorChartWidget( QWidget* parent = nullptr );
 
     void setSeries( const QVector<int>& counts, qint64 startMs, qint64 stepMs,
-                    const QString& title, const QColor& color );
+                    const QString& title, const QColor& color, bool utc = true );
     void showMessage( const QString& message );
 
     QSize sizeHint() const override;
@@ -37,6 +37,7 @@ class ErrorChartWidget : public QWidget {
     QString title_;
     QString message_;
     QColor color_ = QColor( 225, 29, 72 );
+    bool utc_ = true;
 };
 
 } // namespace klogg::analytics

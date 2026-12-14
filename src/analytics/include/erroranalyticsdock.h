@@ -15,6 +15,7 @@
 
 #include "erroranalytics.h"
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QListWidget;
@@ -69,6 +70,7 @@ class ErrorAnalyticsDock : public QDockWidget {
     QLabel* samplesTitle_ = nullptr;
     QComboBox* groupCombo_ = nullptr;
     QComboBox* levelsCombo_ = nullptr;
+    QCheckBox* utcCheck_ = nullptr;
     QPushButton* refreshButton_ = nullptr;
     QProgressBar* progressBar_ = nullptr;
     QTableWidget* table_ = nullptr;

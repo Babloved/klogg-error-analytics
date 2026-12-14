@@ -209,7 +209,7 @@ int fractionToMs( const QString& fraction )
 }
 
 bool parseDateTime( const QString& dateText, const QString& timeText, const QString& fraction,
-                    const QString& offset, qint64& resultMs )
+                    const QString& offset, bool utc, qint64& resultMs )
 {
     const auto date = QDate::fromString( dateText, QStringLiteral( "yyyy-MM-dd" ) );
     const auto time = QTime::fromString( timeText, QStringLiteral( "HH:mm:ss" ) );
@@ -218,7 +218,7 @@ bool parseDateTime( const QString& dateText, const QString& timeText, const QStr
     }
 
     const auto withMs = time.addMSecs( fractionToMs( fraction ) );
-    QDateTime dateTime( date, withMs, Qt::LocalTime );
+    QDateTime dateTime( date, withMs, utc ? Qt::UTC : Qt::LocalTime );
 
     if ( !offset.isEmpty() ) {
         dateTime = QDateTime( date, withMs, Qt::UTC );
@@ -524,13 +524,13 @@ QString inferLevel( const QString& text )
     return {};
 }
 
-bool parseLine( const QString& text, int lineNumber, Event& event )
+bool parseLine( const QString& text, int lineNumber, bool utc, Event& event )
 {
     const auto erlang = erlangLineRe().match( text );
     if ( erlang.hasMatch() ) {
         qint64 timestamp = 0;
         if ( !parseDateTime( erlang.captured( 1 ), erlang.captured( 2 ), erlang.captured( 3 ),
-                             {}, timestamp ) ) {
+                             {}, utc, timestamp ) ) {
             return false;
         }
 
@@ -549,7 +549,7 @@ bool parseLine( const QString& text, int lineNumber, Event& event )
     if ( generic.hasMatch() ) {
         qint64 timestamp = 0;
         if ( !parseDateTime( generic.captured( 1 ), generic.captured( 2 ), generic.captured( 3 ),
-                             generic.captured( 4 ), timestamp ) ) {
+                             generic.captured( 4 ), utc, timestamp ) ) {
             return false;
         }
 
@@ -593,12 +593,12 @@ bool parseLine( const QString& text, int lineNumber, Event& event )
             return false;
         }
 
-        const auto now = QDateTime::currentDateTime();
+        const auto now = utc ? QDateTime::currentDateTimeUtc() : QDateTime::currentDateTime();
         auto date = QDate( now.date().year(), month, syslog.captured( 2 ).toInt() );
-        auto dateTime = QDateTime( date, time, Qt::LocalTime );
+        auto dateTime = QDateTime( date, time, utc ? Qt::UTC : Qt::LocalTime );
         if ( dateTime > now.addSecs( 36 * 60 * 60 ) ) {
             date = QDate( now.date().year() - 1, month, syslog.captured( 2 ).toInt() );
-            dateTime = QDateTime( date, time, Qt::LocalTime );
+            dateTime = QDateTime( date, time, utc ? Qt::UTC : Qt::LocalTime );
         }
 
         QString level;
@@ -684,9 +684,9 @@ qint64 chooseStep( qint64 span )
     return 365 * kDay;
 }
 
-qint64 alignStart( qint64 minMs, qint64 stepMs )
+qint64 alignStart( qint64 minMs, qint64 stepMs, bool utc )
 {
-    const auto offset = QDateTime::fromMSecsSinceEpoch( minMs ).offsetFromUtc() * 1000LL;
+    const auto offset = utc ? 0 : QDateTime::fromMSecsSinceEpoch( minMs ).offsetFromUtc() * 1000LL;
     return ( ( minMs + offset ) / stepMs ) * stepMs - offset;
 }
 
@@ -714,19 +714,21 @@ QString formatDuration( qint64 milliseconds )
     return QStringLiteral( "%1 d" ).arg( hours / 24 );
 }
 
-QString formatTimestamp( qint64 milliseconds, bool withSeconds )
+QString formatTimestamp( qint64 milliseconds, bool withSeconds, bool utc )
 {
     if ( milliseconds <= 0 ) {
         return QStringLiteral( "—" );
     }
-    return QDateTime::fromMSecsSinceEpoch( milliseconds )
-        .toString( withSeconds ? QStringLiteral( "dd.MM.yyyy hh:mm:ss" )
-                               : QStringLiteral( "dd.MM.yyyy hh:mm" ) );
+    const auto dateTime = utc ? QDateTime::fromMSecsSinceEpoch( milliseconds, Qt::UTC )
+                              : QDateTime::fromMSecsSinceEpoch( milliseconds );
+    return dateTime.toString( withSeconds ? QStringLiteral( "dd.MM.yyyy hh:mm:ss" )
+                                          : QStringLiteral( "dd.MM.yyyy hh:mm" ) );
 }
 
-QString formatBucketLabel( qint64 milliseconds, qint64 stepMs, bool multiDay )
+QString formatBucketLabel( qint64 milliseconds, qint64 stepMs, bool multiDay, bool utc )
 {
-    const auto dateTime = QDateTime::fromMSecsSinceEpoch( milliseconds );
+    const auto dateTime = utc ? QDateTime::fromMSecsSinceEpoch( milliseconds, Qt::UTC )
+                              : QDateTime::fromMSecsSinceEpoch( milliseconds );
     if ( stepMs >= kDay ) {
         return dateTime.toString( QStringLiteral( "dd.MM" ) );
     }
@@ -754,6 +756,7 @@ Result analyzeFile( const QString& filePath, const Options& options,
 {
     Result result;
     result.filePath = filePath;
+    result.utc = options.utc;
 
     QFile file( filePath );
     if ( !file.open( QIODevice::ReadOnly ) ) {
@@ -880,7 +883,7 @@ Result analyzeFile( const QString& filePath, const Options& options,
         }
 
         Event event;
-        if ( parseLine( text, static_cast<int>( lineNumber ), event ) ) {
+        if ( parseLine( text, static_cast<int>( lineNumber ), options.utc, event ) ) {
             if ( hasPending ) {
                 processEvent( pending );
                 hasPending = false;
@@ -943,12 +946,12 @@ Result analyzeFile( const QString& filePath, const Options& options,
 
         const auto span = maxMs - minMs;
         result.stepMs = chooseStep( span );
-        result.startMs = alignStart( minMs, result.stepMs );
+        result.startMs = alignStart( minMs, result.stepMs, options.utc );
         result.bucketCount
             = static_cast<int>( ( maxMs - result.startMs ) / result.stepMs ) + 1;
         while ( result.bucketCount > 2000 ) {
             result.stepMs *= 2;
-            result.startMs = alignStart( minMs, result.stepMs );
+            result.startMs = alignStart( minMs, result.stepMs, options.utc );
             result.bucketCount
                 = static_cast<int>( ( maxMs - result.startMs ) / result.stepMs ) + 1;
         }

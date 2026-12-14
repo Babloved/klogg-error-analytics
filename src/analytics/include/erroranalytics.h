@@ -36,6 +36,8 @@ enum class LevelFilter {
 struct Options {
     GroupMode groupMode = GroupMode::Template;
     LevelFilter levels = LevelFilter::Errors;
+    // Interpret timestamps without an explicit timezone as UTC.
+    bool utc = true;
 };
 
 struct Sample {
@@ -83,6 +85,7 @@ struct Result {
     qint64 datedCount = 0;
     bool hasTime = false;
     bool canceled = false;
+    bool utc = true;
     QString error;
     QVector<ErrorType> types;
     QVector<int> totals;
@@ -96,8 +99,8 @@ Result analyzeFile( const QString& filePath, const Options& options,
 
 // Formatting helpers shared by the UI.
 QString formatDuration( qint64 milliseconds );
-QString formatTimestamp( qint64 milliseconds, bool withSeconds = true );
-QString formatBucketLabel( qint64 milliseconds, qint64 stepMs, bool multiDay );
+QString formatTimestamp( qint64 milliseconds, bool withSeconds = true, bool utc = true );
+QString formatBucketLabel( qint64 milliseconds, qint64 stepMs, bool multiDay, bool utc = true );
 QString levelLabel( const QString& level );
 
 } // namespace klogg::analytics

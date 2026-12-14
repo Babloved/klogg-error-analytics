@@ -11,6 +11,7 @@
 
 #include "log.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
 #include <QFileInfo>
@@ -70,6 +71,7 @@ ErrorAnalyticsDock::ErrorAnalyticsDock( QWidget* parent )
              &ErrorAnalyticsDock::onOptionsChanged );
     connect( levelsCombo_, QOverload<int>::of( &QComboBox::currentIndexChanged ), this,
              &ErrorAnalyticsDock::onOptionsChanged );
+    connect( utcCheck_, &QCheckBox::toggled, this, &ErrorAnalyticsDock::onOptionsChanged );
     connect( refreshButton_, &QPushButton::clicked, this, &ErrorAnalyticsDock::refresh );
     connect( table_, &QTableWidget::itemSelectionChanged, this,
              &ErrorAnalyticsDock::onSelectionChanged );
@@ -109,6 +111,11 @@ void ErrorAnalyticsDock::buildUi()
                            static_cast<int>( LevelFilter::ErrorsAndWarnings ) );
     levelsCombo_->addItem( tr( "All levels" ), static_cast<int>( LevelFilter::All ) );
 
+    utcCheck_ = new QCheckBox( tr( "UTC" ), content );
+    utcCheck_->setChecked( true );
+    utcCheck_->setToolTip(
+        tr( "Interpret timestamps without an explicit timezone as UTC" ) );
+
     refreshButton_ = new QPushButton( tr( "Analyze" ), content );
     refreshButton_->setToolTip( tr( "Re-scan the current file" ) );
 
@@ -116,6 +123,7 @@ void ErrorAnalyticsDock::buildUi()
     levelsCombo_->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Fixed );
     controls->addWidget( groupCombo_, 1 );
     controls->addWidget( levelsCombo_, 1 );
+    controls->addWidget( utcCheck_ );
     controls->addWidget( refreshButton_ );
     layout->addLayout( controls );
 
@@ -202,6 +210,7 @@ Options ErrorAnalyticsDock::currentOptions() const
     Options options;
     options.groupMode = static_cast<GroupMode>( groupCombo_->currentData().toInt() );
     options.levels = static_cast<LevelFilter>( levelsCombo_->currentData().toInt() );
+    options.utc = utcCheck_->isChecked();
     return options;
 }
 
@@ -392,16 +401,20 @@ void ErrorAnalyticsDock::showType( int typeIndex )
     selectionLabel_->setToolTip( type.preview );
 
     chart_->setSeries( type.series, lastResult_.startMs, lastResult_.stepMs, type.title,
-                       colorForType( type ) );
+                       colorForType( type ), lastResult_.utc );
 
     samples_->clear();
     samplesTitle_->setText( tr( "Samples (%1) — double-click to jump" ).arg( type.samples.size() ) );
 
     for ( const auto& sample : type.samples ) {
-        const auto time = sample.timestampMs > 0
-                              ? QDateTime::fromMSecsSinceEpoch( sample.timestampMs )
-                                    .toString( QStringLiteral( "hh:mm:ss" ) )
-                              : tr( "no time" );
+        const auto dateTime = sample.timestampMs > 0
+                                  ? ( lastResult_.utc
+                                          ? QDateTime::fromMSecsSinceEpoch( sample.timestampMs,
+                                                                            Qt::UTC )
+                                          : QDateTime::fromMSecsSinceEpoch( sample.timestampMs ) )
+                                  : QDateTime();
+        const auto time = dateTime.isValid() ? dateTime.toString( QStringLiteral( "hh:mm:ss" ) )
+                                             : tr( "no time" );
         auto text = QStringLiteral( "#%1  %2  %3  %4" )
                         .arg( sample.lineNumber + 1 )
                         .arg( time, levelLabel( sample.level ), sample.message );
@@ -458,6 +471,7 @@ void ErrorAnalyticsDock::setBusy( bool busy )
     refreshButton_->setEnabled( !busy );
     groupCombo_->setEnabled( !busy );
     levelsCombo_->setEnabled( !busy );
+    utcCheck_->setEnabled( !busy );
     if ( busy ) {
         progressBar_->setRange( 0, 0 );
     }
