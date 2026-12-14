@@ -425,7 +425,12 @@ void ErrorAnalyticsDock::showType( int typeIndex )
                        colorForType( type ), lastResult_.utc );
 
     samples_->clear();
-    samplesTitle_->setText( tr( "Samples (%1) — double-click to jump" ).arg( type.samples.size() ) );
+    samplesTitle_->setText( tr( "Samples (%1 of %2) — double-click to jump" )
+                                .arg( type.samples.size() )
+                                .arg( type.count ) );
+    samplesTitle_->setToolTip(
+        tr( "Only a few sample lines are kept per error type. "
+            "Use \"Show all events\" to filter the log to every event of this type." ) );
 
     for ( const auto& sample : type.samples ) {
         const auto dateTime = sample.timestampMs > 0
