@@ -1502,6 +1502,15 @@ void MainWindow::currentTabChanged( int index )
         updateTitleBar( session_.getFilename( crawler_widget ) );
         updateFavoritesMenu();
 
+        // Show the error analytics panel on the first opened file, so the
+        // feature is visible without digging into the Tools menu.
+        if ( !analyticsAutoShown_ && errorAnalyticsDock_ != nullptr ) {
+            analyticsAutoShown_ = true;
+            if ( !showErrorAnalyticsAction->isChecked() ) {
+                showErrorAnalyticsAction->setChecked( true );
+            }
+        }
+
         if ( errorAnalyticsDock_ && errorAnalyticsDock_->isVisible() ) {
             errorAnalyticsDock_->analyzeFile( session_.getFilename( crawler_widget ) );
         }

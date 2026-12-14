@@ -327,6 +327,7 @@ class MainWindow : public QMainWindow {
     QTemporaryDir tempDir_;
 
     bool isMaximized_ = false;
+    bool analyticsAutoShown_ = false;
     bool isCloseFromTray_ = false;
 
     std::once_flag screenChangesConnect_;
