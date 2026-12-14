@@ -10,6 +10,8 @@
 #include "erroranalytics.h"
 
 #include <QFontMetrics>
+#include <QMouseEvent>
+#include <QToolTip>
 #include <QLinearGradient>
 #include <QPaintEvent>
 #include <QPainter>
@@ -47,6 +49,7 @@ ErrorChartWidget::ErrorChartWidget( QWidget* parent )
 {
     setMinimumHeight( 150 );
     setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Preferred );
+    setMouseTracking( true );
 }
 
 void ErrorChartWidget::setSeries( const QVector<int>& counts, qint64 startMs, qint64 stepMs,
@@ -80,6 +83,74 @@ QSize ErrorChartWidget::minimumSizeHint() const
     return QSize( 240, 140 );
 }
 
+QRect ErrorChartWidget::plotArea() const
+{
+    return QRect( 46, 28, std::max( 0, width() - 60 ), std::max( 0, height() - 54 ) );
+}
+
+int ErrorChartWidget::bucketAt( const QPoint& position ) const
+{
+    const auto plot = plotArea();
+    if ( counts_.isEmpty() || !plot.contains( position ) || plot.width() <= 0 ) {
+        return -1;
+    }
+
+    const auto index = static_cast<int>( static_cast<qint64>( position.x() - plot.left() )
+                                         * counts_.size() / plot.width() );
+    return std::max( 0, std::min( counts_.size() - 1, index ) );
+}
+
+QString ErrorChartWidget::tooltipFor( int index ) const
+{
+    const auto start = startMs_ + static_cast<qint64>( index ) * stepMs_;
+    const auto end = start + stepMs_;
+    auto text = QStringLiteral( "%1 — %2\n%3 events" )
+                    .arg( formatTimestamp( start, true, utc_ ),
+                          formatTimestamp( end, true, utc_ ) )
+                    .arg( counts_.at( index ) );
+    if ( counts_.at( index ) > 0 ) {
+        text += QStringLiteral( "\n" ) + tr( "Click to show these events" );
+    }
+    return text;
+}
+
+void ErrorChartWidget::mouseMoveEvent( QMouseEvent* event )
+{
+    const auto index = bucketAt( event->pos() );
+    if ( index != hoveredBucket_ ) {
+        hoveredBucket_ = index;
+        update();
+        if ( index >= 0 ) {
+            QToolTip::showText( event->globalPos(), tooltipFor( index ), this );
+        }
+        else {
+            QToolTip::hideText();
+        }
+    }
+    QWidget::mouseMoveEvent( event );
+}
+
+void ErrorChartWidget::mousePressEvent( QMouseEvent* event )
+{
+    if ( event->button() == Qt::LeftButton ) {
+        const auto index = bucketAt( event->pos() );
+        if ( index >= 0 ) {
+            Q_EMIT bucketClicked( index );
+            event->accept();
+            return;
+        }
+    }
+    QWidget::mousePressEvent( event );
+}
+
+void ErrorChartWidget::leaveEvent( QEvent* event )
+{
+    hoveredBucket_ = -1;
+    QToolTip::hideText();
+    update();
+    QWidget::leaveEvent( event );
+}
+
 void ErrorChartWidget::paintEvent( QPaintEvent* event )
 {
     Q_UNUSED( event );
@@ -101,16 +172,17 @@ void ErrorChartWidget::paintEvent( QPaintEvent* event )
         return;
     }
 
-    const auto left = 46;
-    const auto right = width() - 14;
-    const auto top = 28;
-    const auto bottom = height() - 26;
-    if ( right <= left + 20 || bottom <= top + 20 ) {
+    const auto plot = plotArea();
+    if ( plot.width() <= 20 || plot.height() <= 20 ) {
         return;
     }
 
-    const auto plotWidth = right - left;
-    const auto plotHeight = bottom - top;
+    const auto left = plot.left();
+    const auto top = plot.top();
+    const auto plotWidth = plot.width();
+    const auto plotHeight = plot.height();
+    const auto right = left + plotWidth;
+    const auto bottom = top + plotHeight;
     const auto bucketCount = counts_.size();
     const auto slot = static_cast<double>( plotWidth ) / static_cast<double>( bucketCount );
 
@@ -181,6 +253,14 @@ void ErrorChartWidget::paintEvent( QPaintEvent* event )
     painter.setBrush( Qt::NoBrush );
     painter.setPen( QPen( color_, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin ) );
     painter.drawPath( line );
+
+    if ( hoveredBucket_ >= 0 && hoveredBucket_ < bucketCount ) {
+        auto highlight = palette().color( QPalette::Highlight );
+        highlight.setAlpha( 32 );
+        const auto x = left + static_cast<int>( hoveredBucket_ * slot );
+        painter.fillRect( QRect( x, top, std::max( 1, static_cast<int>( slot ) ), plotHeight ),
+                          highlight );
+    }
 
     if ( bucketCount <= 60 ) {
         painter.setPen( QPen( color_, 1 ) );

@@ -24,7 +24,9 @@
 #include <QResizeEvent>
 #include <QSplitter>
 #include <QTableWidget>
+#include <QCursor>
 #include <QTableWidgetItem>
+#include <QToolTip>
 #include <QtConcurrent/QtConcurrent>
 
 #include <algorithm>
@@ -79,6 +81,8 @@ ErrorAnalyticsDock::ErrorAnalyticsDock( QWidget* parent )
              &ErrorAnalyticsDock::onSampleActivated );
     connect( table_, &QTableWidget::itemDoubleClicked, this,
              &ErrorAnalyticsDock::onTypeActivated );
+    connect( chart_, &ErrorChartWidget::bucketClicked, this,
+             &ErrorAnalyticsDock::onBucketClicked );
 
     clearView( tr( "Open a file to analyze typical errors" ) );
 }
@@ -373,6 +377,7 @@ void ErrorAnalyticsDock::applyResult( const Result& result )
     showEventsButton_->setEnabled( !result.types.isEmpty() );
 
     if ( result.types.isEmpty() ) {
+        selectedTypeIndex_ = -1;
         selectionDetails_.clear();
         selectionLabel_->clear();
         samples_->clear();
@@ -409,6 +414,7 @@ void ErrorAnalyticsDock::showType( int typeIndex )
         return;
     }
 
+    selectedTypeIndex_ = typeIndex;
     const auto& type = lastResult_.types.at( typeIndex );
 
     selectionDetails_ = type.site.isEmpty() ? type.origin : type.site;
@@ -481,6 +487,39 @@ void ErrorAnalyticsDock::onTypeActivated( QTableWidgetItem* item )
         table_->selectRow( item->row() );
         Q_EMIT showEventsRequested( lastResult_.types.at( index ).lineNumbers );
     }
+}
+
+void ErrorAnalyticsDock::onBucketClicked( int bucketIndex )
+{
+    if ( selectedTypeIndex_ < 0 || selectedTypeIndex_ >= lastResult_.types.size() ) {
+        return;
+    }
+
+    const auto& type = lastResult_.types.at( selectedTypeIndex_ );
+    if ( bucketIndex < 0 || bucketIndex >= type.series.size() ) {
+        return;
+    }
+
+    const auto bucketStart
+        = lastResult_.startMs + static_cast<qint64>( bucketIndex ) * lastResult_.stepMs;
+    const auto bucketEnd = bucketStart + lastResult_.stepMs;
+
+    QVector<quint32> lines;
+    lines.reserve( type.count );
+    const auto count = std::min( type.lineNumbers.size(), type.timestamps.size() );
+    for ( int i = 0; i < count; ++i ) {
+        if ( type.timestamps.at( i ) >= bucketStart && type.timestamps.at( i ) < bucketEnd ) {
+            lines.push_back( type.lineNumbers.at( i ) );
+        }
+    }
+
+    if ( lines.isEmpty() ) {
+        QToolTip::showText( QCursor::pos(), tr( "No events in this time bucket" ), this );
+        return;
+    }
+
+    QToolTip::hideText();
+    Q_EMIT showEventsRequested( lines );
 }
 
 void ErrorAnalyticsDock::showSelectedEvents()

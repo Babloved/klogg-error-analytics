@@ -826,11 +826,18 @@ Result analyzeFile( const QString& filePath, const Options& options,
         auto& entry = data[ index ];
         auto& type = entry.type;
         type.count += 1;
+
+        const auto addPhysicalLine = [ & ]( quint32 line ) {
+            type.lineNumbers.push_back( line );
+            type.timestamps.push_back( event.timestampMs );
+        };
         if ( event.lineNumbers.isEmpty() ) {
-            type.lineNumbers.push_back( static_cast<quint32>( event.lineNumber ) );
+            addPhysicalLine( static_cast<quint32>( event.lineNumber ) );
         }
         else {
-            type.lineNumbers += event.lineNumbers;
+            for ( const auto line : event.lineNumbers ) {
+                addPhysicalLine( line );
+            }
         }
         type.levelCounts[ event.level ] += 1;
         if ( event.timestampMs > 0 ) {

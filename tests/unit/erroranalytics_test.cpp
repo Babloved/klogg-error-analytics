@@ -80,6 +80,7 @@ TEST_CASE( "Error analytics extracts typical errors", "[analytics]" )
     CHECK( result.types.size() == 3 );
     CHECK( result.types.at( 0 ).count == 2 );
     CHECK( result.types.at( 0 ).lineNumbers.size() == 2 );
+    CHECK( result.types.at( 0 ).timestamps.size() == 2 );
     CHECK( result.types.at( 1 ).count == 1 );
     CHECK( result.types.at( 2 ).count == 1 );
     CHECK( result.hasTime );

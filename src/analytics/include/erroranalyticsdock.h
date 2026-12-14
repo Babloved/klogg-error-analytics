@@ -56,6 +56,7 @@ class ErrorAnalyticsDock : public QDockWidget {
     void onSampleActivated( QListWidgetItem* item );
     void onTypeActivated( QTableWidgetItem* item );
     void showSelectedEvents();
+    void onBucketClicked( int bucketIndex );
     void refresh();
 
   private:
@@ -93,6 +94,7 @@ class ErrorAnalyticsDock : public QDockWidget {
     Result lastResult_;
     bool hasResult_ = false;
     bool running_ = false;
+    int selectedTypeIndex_ = -1;
 };
 
 } // namespace klogg::analytics

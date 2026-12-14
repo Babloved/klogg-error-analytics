@@ -8,6 +8,7 @@
 #pragma once
 
 #include <QColor>
+#include <QMouseEvent>
 #include <QString>
 #include <QVector>
 #include <QWidget>
@@ -27,10 +28,22 @@ class ErrorChartWidget : public QWidget {
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
+  Q_SIGNALS:
+    void bucketClicked( int bucketIndex );
+
+  protected:
+    void mouseMoveEvent( QMouseEvent* event ) override;
+    void mousePressEvent( QMouseEvent* event ) override;
+    void leaveEvent( QEvent* event ) override;
+
   protected:
     void paintEvent( QPaintEvent* event ) override;
 
   private:
+    QRect plotArea() const;
+    int bucketAt( const QPoint& position ) const;
+    QString tooltipFor( int index ) const;
+
     QVector<int> counts_;
     qint64 startMs_ = 0;
     qint64 stepMs_ = 0;
@@ -38,6 +51,7 @@ class ErrorChartWidget : public QWidget {
     QString message_;
     QColor color_ = QColor( 225, 29, 72 );
     bool utc_ = true;
+    int hoveredBucket_ = -1;
 };
 
 } // namespace klogg::analytics
