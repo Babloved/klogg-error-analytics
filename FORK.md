@@ -67,6 +67,19 @@ cd dist/klogg-error-analytics-linux-x86_64
 
 Архив: `dist/klogg-error-analytics-linux-x86_64.tar.gz`.
 
+## AppImage
+
+Готовый AppImage: `dist/Klogg-24.11.0-error-analytics-x86_64.AppImage` (36 МБ).
+
+```bash
+chmod +x dist/Klogg-24.11.0-error-analytics-x86_64.AppImage
+dist/Klogg-24.11.0-error-analytics-x86_64.AppImage --error-analytics app.log
+```
+
+Внутри: бинарник, Qt 5.15.8, плагины xcb/offscreen, иконка и desktop-файл.
+Требуется FUSE 2; если его нет — `--appimage-extract-and-run` или
+`sudo apt install libfuse2` (Ubuntu 24.04: `libfuse2t64`).
+
 ## Сборка
 
 Нужны Qt 5.15 (или Qt 6), CMake, компилятор C++17 с поддержкой Qt, Boost headers, Ragel.
