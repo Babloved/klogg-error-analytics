@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **This fork adds built-in error analytics.** It groups typical log errors, draws per-type charts, filters the log to all events of an error type, and filters by chart time bucket. See [FORK.md](FORK.md) and [screenshots](docs/error-analytics.png). Linux AppImage and .deb are attached to the latest release.
+
 ![media_small](https://user-images.githubusercontent.com/1620716/119145300-2d98b800-ba52-11eb-8d87-abe72cf65dd1.png)
 
 [![GitHub license](https://img.shields.io/github/license/variar/klogg.svg?style=flat)](https://github.com/variar/klogg/blob/master/COPYING)
